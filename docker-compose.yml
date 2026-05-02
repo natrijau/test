@@ -1,0 +1,25 @@
+services:
+  bankiz:
+    build: .
+    container_name: bankiz
+    image: bankiz
+    restart: unless-stopped
+    volumes:
+      - bankiz:/app
+    expose:
+      - "5173:5173"
+    networks:
+      - bankiz
+
+
+volumes:
+  bankiz:
+    driver: local
+    driver_opts:
+      o: bind
+      type: none
+      device: .
+
+networks:
+  bankiz:
+    driver: bridge
