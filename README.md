@@ -2,55 +2,6 @@
 
 **Bankiz** (Anki + Bank + kiz/quiz) — une plateforme **web** d'apprentissage par répétition espacée, 100% locale, en français. Toutes les données restent dans le navigateur (IndexedDB).
 
-## Démarrage rapide
-
-### Avec Make (recommandé)
-```bash
-# Installer les dépendances et lancer le serveur de développement
-make dev
-
-# Autres commandes utiles :
-make install      # Installer les dépendances
-make test         # Exécuter les tests
-make build        # Construire la version production
-make clean        # Nettoyer les fichiers générés
-make fclean       # Nettoyer les fichiers et images générés 
-make docker-build # Construire l'image Docker
-make docker-run   # Lancer le conteneur Docker
-make help         # Afficher l'aide complète
-```
-
-## Démarrage sans Make
-
-```bash
-npm install
-npm run dev     # serveur Vite sur http://localhost:5173
-npm test        # tests unitaires SM-2 et parseur de tags
-npm run build   # build production → dist/
-
-```
-## Docker
-
-```bash
-docker run --rm -p 5173:5173 -it bankiz  # dev with docker
-docker build -t bankiz .    # build with docker
-```
-
-## Commandes disponibles
-
-| Commande Make       | Équivalent NPM/Docker                     | Description                          |
-|---------------------|-------------------------------------------|--------------------------------------|
-| `make install`      | `npm install`                             | Installe les dépendances             |
-| `make dev`          | `npm run dev`                             | Lance le serveur de développement    |
-| `make test`         | `npm test`                                | Exécute les tests unitaires          |
-| `make build`        | `npm run build`                           | Construit la version production      |
-| `make clean`        | -                                         | Nettoie `node_modules` et `dist`     |
-| `make fclean`       | `docker image prune -f `                  | Suppression des images Docker        |
-| `make docker-build` | `docker build -t bankiz .`                | Construit l'image Docker             |
-| `make docker-run`   | `docker run --rm -p 5173:5173 -it bankiz` | Lance le conteneur Docker            |
-| `make docker-clean` | -                                         | Nettoie les conteneurs Docker        |
-| `make help`         | -                                         | Affiche l'aide complète              |
-
 ## Fonctionnalités
 
 - **Création de cartes riches** : recto/verso en Markdown, images, sons, vidéos et formules mathématiques LaTeX (KaTeX).
@@ -62,6 +13,14 @@ docker build -t bankiz .    # build with docker
 - **Badge de maîtrise en Markdown enrichi** (niveau, intervalle, facilité, prochaine échéance).
 - **100% local** : toutes les données restent dans IndexedDB de votre navigateur — rien ne quitte la machine.
 
+## Démarrage
+
+```bash
+npm install
+npm run dev     # serveur Vite sur http://localhost:5173
+npm test        # tests unitaires SM-2 et parseur de tags
+npm run build   # build production → dist/
+```
 
 ## Interpréteur de code (mode web)
 
@@ -73,6 +32,13 @@ Le panneau latéral en révision exécute le code directement dans le navigateur
 - **Bash** — mini-shell embarqué (echo, affectations `VAR=val`, expansion `$VAR`, séparateurs `;` et `\n`, commentaires).
 
 Les sous-ensembles C/C++ et Bash couvrent la plupart des extraits pédagogiques mais ne remplacent pas un terminal réel.
+
+## Docker
+
+```bash
+docker run --rm -p 5173:5173 -it bankiz  # dev with docker
+docker build -t bankiz .    # build with docker
+```
 
 ## Raccourcis clavier
 
@@ -132,6 +98,12 @@ src/
 ├── views/       StudyView, BrowseView, IOView
 └── store/       Zustand (vue active, filtre, carte sélectionnée, thème)
 ```
+
+## Documentation technique
+
+Une documentation détaillée pour l'extension 42 (auth intra, bibliothèque centrale, holygraph banquise, contributeurs, pipeline n8n, roadmap) vit dans [`docs/`](docs/README.md).
+
+Le pipeline de génération automatique de cartes (n8n) est dans [`n8n/`](n8n/README.md).
 
 ## Licence
 

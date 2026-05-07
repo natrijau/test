@@ -39,11 +39,26 @@ export interface Settings {
   reducedMotion?: boolean;
 }
 
+export interface CustomDeck {
+  id: string;
+  name: string;
+  color?: string;
+  icon?: string;
+  tagFilters: string[];
+  includedCardIds: string[];
+  excludedCardIds: string[];
+  forkOf?: string;
+  createdAt: number;
+  updatedAt: number;
+  lastStudiedAt?: number;
+}
+
 export class BankizDB extends Dexie {
   cards!: Table<Card, string>;
   media!: Table<MediaBlob, string>;
   settings!: Table<Settings, string>;
   reviews!: Table<ReviewLog, string>;
+  customDecks!: Table<CustomDeck, string>;
 
   constructor() {
     super('bankiz');
@@ -63,6 +78,13 @@ export class BankizDB extends Dexie {
       media: 'id',
       settings: 'id',
       reviews: 'id, cardId, ts',
+    });
+    this.version(4).stores({
+      cards: 'id, dueDate, *tags, createdAt, updatedAt',
+      media: 'id',
+      settings: 'id',
+      reviews: 'id, cardId, ts',
+      customDecks: 'id, updatedAt, lastStudiedAt',
     });
 
     // Carte d'accueil pour la première utilisation.

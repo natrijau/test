@@ -1,0 +1,278 @@
+{
+  "name": "Bankiz - Subject to Cards",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1a000000-0000-0000-0000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f01", "name": "project_slug", "value": "libft", "type": "string" },
+            { "id": "f02", "name": "source_url", "value": "https://raw.githubusercontent.com/example/42-subjects/main/libft.md", "type": "string" },
+            { "id": "f03", "name": "language", "value": "c", "type": "string" },
+            { "id": "f04", "name": "domain", "value": "c-basics", "type": "string" },
+            { "id": "f05", "name": "max_cards_per_section", "value": 5, "type": "number" },
+            { "id": "f06", "name": "anthropic_api_url", "value": "https://api.anthropic.com", "type": "string" },
+            { "id": "f07", "name": "anthropic_model", "value": "claude-sonnet-4-6", "type": "string" },
+            { "id": "f08", "name": "anthropic_version", "value": "2023-06-01", "type": "string" },
+            { "id": "f09", "name": "bankiz_api_url", "value": "https://api.bankiz.example", "type": "string" },
+            { "id": "f10", "name": "dry_run", "value": false, "type": "boolean" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1a000000-0000-0000-0000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').item.json.source_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "1a000000-0000-0000-0000-000000000003",
+      "name": "Fetch Subject",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const md = $input.first().json.data || $input.first().json;\nconst raw = typeof md === 'string' ? md : (md.body || JSON.stringify(md));\nconst config = $('Config').first().json;\n\nconst sections = [];\nlet current = null;\nfor (const line of raw.split('\\n')) {\n  const m = line.match(/^##+\\s+(.+?)\\s*$/);\n  if (m) {\n    if (current) sections.push(current);\n    current = { section_title: m[1], section_body: '' };\n  } else if (current) {\n    current.section_body += line + '\\n';\n  }\n}\nif (current) sections.push(current);\n\nconst valid = sections\n  .map(s => ({ ...s, section_body: s.section_body.trim() }))\n  .filter(s => s.section_body.length >= 80);\n\nif (valid.length === 0) {\n  throw new Error('Aucune section ## trouvée dans le sujet ou sections trop courtes.');\n}\n\nreturn valid.map(s => ({\n  json: {\n    section_title: s.section_title,\n    section_body: s.section_body,\n    project_slug: config.project_slug,\n    language: config.language,\n    domain: config.domain,\n    max_cards: config.max_cards_per_section\n  }\n}));"
+      },
+      "id": "1a000000-0000-0000-0000-000000000004",
+      "name": "Split Sections",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "1a000000-0000-0000-0000-000000000005",
+      "name": "Loop Sections",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const SYSTEM_PROMPT = `Tu es un·e contributeur·rice expérimenté·e de la plateforme Bankiz, qui produit des cartes de mémorisation par répétition espacée pour étudiants de 42.\n\nTon objectif : à partir d'une section de sujet de projet 42, produire des cartes de qualité pédagogique élevée, en français.\n\nFormat de sortie : tu réponds UNIQUEMENT avec un JSON valide de la forme suivante, sans texte avant ou après :\n\n{\n  \"cards\": [\n    {\n      \"kind\": \"concept\",\n      \"front_md\": \"...\",\n      \"back_md\": \"...\",\n      \"tags\": [\"...\", \"...\", \"...\"],\n      \"difficulty\": 2,\n      \"language\": \"c\",\n      \"domain\": \"c-basics\"\n    }\n  ]\n}\n\nkind ∈ {\"concept\", \"exercise\"}. Tu ne génères JAMAIS de cartes \"solution_aware\".\n\nRègles éditoriales :\n1. Une carte = une idée ciblée.\n2. Recto = question ou mise en situation, pas une définition pure.\n3. Verso = réponse minimale + une nuance (piège, subtilité, point de méthode).\n4. Code dans des blocs avec langage explicite (\\`\\`\\`c, \\`\\`\\`python).\n5. Tags obligatoires : projet + domaine + concept (≥ 3 tags).\n6. Difficulté 1 (trivial) à 5 (piège vicieux).\n7. Markdown valide, LaTeX entre $...$ si nécessaire.\n8. Pas d'auto-référence (ne mentionne pas \"Bankiz\", \"carte\", \"verso\").\n9. Pas de spoiler de solution complète d'un exercice du sujet.\n10. Pour kind=\"exercise\" : ajoute exercise_runner ∈ {c, python, bash, html}, donne des indices au verso (pas la solution).\n\nQuantité : au plus N cartes par section (où N est précisé dans le message utilisateur). Vise la qualité, pas la quantité. Si la section ne mérite que 2 cartes, n'en produis que 2. Si rien à mémoriser, réponds {\"cards\": []}.\n\nRESTE STRICT SUR LE FORMAT JSON. Toute sortie non parsable invalide tout le batch.`;\n\nconst section = $input.first().json;\nconst config = $('Config').first().json;\n\nconst userPrompt = `Projet : **${section.project_slug}**\\nDomaine : ${section.domain}\\nLangage principal : ${section.language}\\nSection du sujet : **${section.section_title}**\\n\\n---\\n\\n${section.section_body}\\n\\n---\\n\\nProduis jusqu'à ${section.max_cards} cartes Bankiz au format JSON spécifié dans tes instructions système. Concentre-toi sur les concepts mémorisables qui distinguent un·e étudiant·e qui a réellement compris du survol.`;\n\nreturn [{\n  json: {\n    body: {\n      model: config.anthropic_model,\n      max_tokens: 4096,\n      system: SYSTEM_PROMPT,\n      messages: [{ role: 'user', content: userPrompt }]\n    },\n    section_title: section.section_title,\n    project_slug: section.project_slug,\n    language: section.language,\n    domain: section.domain\n  }\n}];"
+      },
+      "id": "1a000000-0000-0000-0000-000000000006",
+      "name": "Build Claude Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.anthropic_api_url }}/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "anthropic-version", "value": "={{ $('Config').item.json.anthropic_version }}" },
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 90000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "1a000000-0000-0000-0000-000000000007",
+      "name": "Generate Cards (Claude)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 200],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_ANTHROPIC_CREDENTIAL_ID",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst text = response?.content?.[0]?.text || '';\n\nlet parsed = { cards: [] };\ntry {\n  parsed = JSON.parse(text);\n} catch (e) {\n  const m = text.match(/```(?:json)?\\s*(\\{[\\s\\S]*?\\})\\s*```/);\n  if (m) {\n    try { parsed = JSON.parse(m[1]); } catch (_) {}\n  }\n}\n\nconst section = $('Build Claude Request').first().json;\nconst config = $('Config').first().json;\n\nconst LIMITS = { minLen: 20, maxLen: 2000, minTags: 3 };\n\nconst valid = (parsed.cards || []).filter(c => {\n  if (!['concept', 'exercise'].includes(c.kind)) return false;\n  if (typeof c.front_md !== 'string' || typeof c.back_md !== 'string') return false;\n  if (c.front_md.length < LIMITS.minLen || c.front_md.length > LIMITS.maxLen) return false;\n  if (c.back_md.length < LIMITS.minLen || c.back_md.length > LIMITS.maxLen) return false;\n  if (!Array.isArray(c.tags) || c.tags.length < LIMITS.minTags) return false;\n  if (c.kind === 'exercise' && !['c', 'python', 'bash', 'html'].includes(c.exercise_runner)) return false;\n  return true;\n});\n\nconst seen = new Set();\nconst deduped = valid.filter(c => {\n  const key = c.front_md.trim().toLowerCase().slice(0, 200);\n  if (seen.has(key)) return false;\n  seen.add(key);\n  return true;\n});\n\nconst payloads = deduped.map(c => ({\n  project_slug: section.project_slug,\n  kind: c.kind,\n  front_md: c.front_md,\n  back_md: c.back_md,\n  exercise_runner: c.kind === 'exercise' ? c.exercise_runner : undefined,\n  tags: c.tags,\n  difficulty: typeof c.difficulty === 'number' ? c.difficulty : undefined,\n  language: c.language || section.language,\n  domain: c.domain || section.domain,\n  source: `n8n:${section.project_slug}`\n}));\n\nif (payloads.length === 0) {\n  console.log(`[Bankiz] section \"${section.section_title}\" : 0 carte valide`);\n  return [];\n}\n\nconsole.log(`[Bankiz] section \"${section.section_title}\" : ${payloads.length} cartes`);\n\nreturn [{\n  json: {\n    section_title: section.section_title,\n    payloads,\n    count: payloads.length\n  }\n}];"
+      },
+      "id": "1a000000-0000-0000-0000-000000000008",
+      "name": "Parse & Validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Config').item.json.dry_run }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1a000000-0000-0000-0000-000000000009",
+      "name": "Dry Run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2000, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconsole.log('=== DRY RUN — payload qui aurait été soumis ===');\nconsole.log(JSON.stringify({ items: data.payloads }, null, 2));\nreturn [{ json: { dry_run: true, section_title: data.section_title, count: data.count, would_submit: data.payloads } }];"
+      },
+      "id": "1a000000-0000-0000-0000-00000000000a",
+      "name": "Log Dry Run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2220, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.bankiz_api_url }}/admin/submissions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ items: $json.payloads }) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "1a000000-0000-0000-0000-00000000000b",
+      "name": "Submit to Bankiz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2220, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_BANKIZ_CREDENTIAL_ID",
+          "name": "Bankiz Ingestion"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst totalSubmitted = items.reduce((acc, it) => acc + (it.json?.ids?.length || 0), 0);\nconst totalCards = items.reduce((acc, it) => {\n  const fromSubmit = it.json?.ids?.length;\n  const fromDryRun = it.json?.count;\n  return acc + (fromSubmit ?? fromDryRun ?? 0);\n}, 0);\n\nreturn [{\n  json: {\n    sections_processed: items.length,\n    cards_total: totalCards,\n    cards_submitted: totalSubmitted,\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "1a000000-0000-0000-0000-00000000000c",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2440, 200]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [[{ "node": "Fetch Subject", "type": "main", "index": 0 }]]
+    },
+    "Fetch Subject": {
+      "main": [[{ "node": "Split Sections", "type": "main", "index": 0 }]]
+    },
+    "Split Sections": {
+      "main": [[{ "node": "Loop Sections", "type": "main", "index": 0 }]]
+    },
+    "Loop Sections": {
+      "main": [
+        [{ "node": "Summary", "type": "main", "index": 0 }],
+        [{ "node": "Build Claude Request", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build Claude Request": {
+      "main": [[{ "node": "Generate Cards (Claude)", "type": "main", "index": 0 }]]
+    },
+    "Generate Cards (Claude)": {
+      "main": [[{ "node": "Parse & Validate", "type": "main", "index": 0 }]]
+    },
+    "Parse & Validate": {
+      "main": [[{ "node": "Dry Run?", "type": "main", "index": 0 }]]
+    },
+    "Dry Run?": {
+      "main": [
+        [{ "node": "Log Dry Run", "type": "main", "index": 0 }],
+        [{ "node": "Submit to Bankiz", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log Dry Run": {
+      "main": [[{ "node": "Loop Sections", "type": "main", "index": 0 }]]
+    },
+    "Submit to Bankiz": {
+      "main": [[{ "node": "Loop Sections", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "versionId": "1",
+  "id": "bankiz-subject-to-cards",
+  "meta": {
+    "instanceId": "bankiz",
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    { "name": "bankiz" },
+    { "name": "ingestion" }
+  ]
+}

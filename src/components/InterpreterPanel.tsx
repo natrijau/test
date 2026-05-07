@@ -93,9 +93,10 @@ export function InterpreterPanel({ card, initialLanguage, onClose }: Props) {
   const note = NOTES[language];
 
   return (
-    <aside className="interpreter-panel" aria-label="Interpréteur de code">
-      <header className="ip-head">
-        <div className="ip-langs" role="tablist">
+    <aside aria-label="Interpréteur de code" style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '0 16px 16px', overflowY: 'auto', gap: 16 }}>
+      
+      <header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="bk-view-toggle" style={{ display: 'flex', flex: 1, overflowX: 'auto', flexWrap: 'nowrap', padding: 2 }} role="tablist">
           {INTERPRETERS.map((opt) => (
             <button
               key={opt.value}
@@ -104,122 +105,152 @@ export function InterpreterPanel({ card, initialLanguage, onClose }: Props) {
               className={language === opt.value ? 'active' : ''}
               onClick={() => setLanguage(opt.value)}
               title={opt.label}
+              style={{ whiteSpace: 'nowrap', flex: '0 0 auto' }}
             >
               {opt.label}
             </button>
           ))}
         </div>
-        <div className="ip-head-spacer" />
-        <button className="ghost icon" onClick={onClose} title="Fermer le panneau" aria-label="Fermer">
-          ×
+        <button className="bk-icon-btn" onClick={onClose} title="Fermer" aria-label="Fermer" style={{ flexShrink: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
         </button>
       </header>
 
-      <div className="ip-toolbar">
-        <button onClick={reloadFromCard} title="Recharger le premier bloc de code de la carte">
-          ↻ Depuis la carte
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button
+          className="bk-btn-secondary"
+          style={{ flex: 1, padding: '8px', fontSize: 13, minHeight: 36 }}
+          onClick={reloadFromCard}
+          title="Recharger le premier bloc de code"
+        >
+          Depuis la carte
         </button>
         <button
+          className="bk-btn-secondary"
+          style={{ flex: 1, padding: '8px', fontSize: 13, minHeight: 36 }}
           onClick={() => { setSource(''); setStdin(''); setOutput(null); setError(null); }}
           title="Vider l'éditeur"
         >
-          ✕ Vider
+          Vider
         </button>
-        <span className="ip-spacer" />
         <button
-          className="primary"
+          className="bk-btn-primary"
+          style={{ flex: 1.5, padding: '8px', fontSize: 13, minHeight: 36, width: 'auto' }}
           onClick={run}
           disabled={running}
           title="Exécuter (Ctrl+Entrée)"
         >
-          {running ? 'Exécution…' : language === 'html' ? '↻ Rendre' : '▶ Exécuter'}
+          {running ? 'Exécution…' : language === 'html' ? 'Rendre' : '▶ Exécuter'}
         </button>
       </div>
 
-      <div className="ip-editor">
-        <label className="ip-label">Code {languageLabel(language)}</label>
-        <div
-          className={`ip-codearea language-${PRISM_LANG[language]}`}
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-              e.preventDefault();
-              run();
-            }
-          }}
-        >
-          <Editor
-            value={source}
-            onValueChange={setSource}
-            highlight={(code) => highlight(code, language)}
-            tabSize={language === 'python' ? 4 : 2}
-            insertSpaces
-            padding={12}
-            textareaClassName="ip-textarea"
-            preClassName={`ip-prism language-${PRISM_LANG[language]}`}
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 13,
-              lineHeight: 1.5,
-              minHeight: '100%',
-              outline: 'none',
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="field" style={{ display: 'flex', flexDirection: 'column', background: 'var(--card)', border: '1px solid var(--card-line)', borderRadius: 16, padding: '12px 14px' }}>
+          <h4 style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ink-mute)', margin: '0 0 8px' }}>
+            Code {languageLabel(language)}
+          </h4>
+          <div
+            style={{ background: 'var(--paper-2)', borderRadius: 12, border: '1px solid var(--card-line)' }}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                run();
+              }
             }}
-          />
-        </div>
-      </div>
-
-      {language !== 'html' && (
-        <div className="ip-stdin">
-          <label className="ip-label">Entrée standard (stdin) — optionnel</label>
-          <textarea
-            value={stdin}
-            onChange={(e) => setStdin(e.target.value)}
-            spellCheck={false}
-            placeholder="Données passées via stdin…"
-            rows={2}
-          />
-        </div>
-      )}
-
-      <div className="ip-output">
-        <label className="ip-label">Sortie</label>
-        {note && !output && !error && (
-          <div className="ip-note">{note}</div>
-        )}
-        {error && <div className="ip-error">{error}</div>}
-        {language === 'html' && output ? (
-          <iframe
-            className="ip-iframe"
-            title="Aperçu HTML"
-            sandbox="allow-same-origin"
-            srcDoc={output.stdout}
-          />
-        ) : output ? (
-          <div className="ip-result">
-            <div className="ip-meta">
-              code de sortie <b>{output.exitCode}</b>
-              {output.timedOut && <span className="ip-pill warn">timeout</span>}
-              {output.exitCode === 0 && !output.timedOut && <span className="ip-pill ok">ok</span>}
-              {output.exitCode !== 0 && !output.timedOut && <span className="ip-pill err">erreur</span>}
+          >
+            <div style={{ position: 'relative' }}>
+              <Editor
+                value={source}
+                onValueChange={setSource}
+                highlight={(code) => highlight(code, language)}
+                tabSize={language === 'python' ? 4 : 2}
+                insertSpaces
+                padding={12}
+                textareaClassName="ip-textarea"
+                preClassName={`ip-prism language-${PRISM_LANG[language]}`}
+                style={{
+                  fontFamily: 'var(--bk-mono)',
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                  minHeight: 100,
+                  outline: 'none',
+                }}
+              />
             </div>
-            {output.stdout && (
-              <>
-                <div className="ip-sublabel">stdout</div>
-                <pre className="ip-stdout">{output.stdout}</pre>
-              </>
+          </div>
+        </div>
+
+        {language !== 'html' && (
+          <details className="field" style={{ background: 'var(--card)', border: '1px solid var(--card-line)', borderRadius: 16, padding: '12px 14px' }}>
+            <summary style={{ outline: 'none', cursor: 'pointer', fontSize: 10.5, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ink-mute)', margin: 0, userSelect: 'none' }}>
+              Entrée (stdin)
+            </summary>
+            <div style={{ background: 'var(--paper-2)', borderRadius: 10, border: '1px solid var(--card-line)', padding: 8, marginTop: 8 }}>
+              <textarea
+                value={stdin}
+                onChange={(e) => {
+                  setStdin(e.target.value);
+                  e.target.style.height = 'inherit';
+                  e.target.style.height = `${Math.max(40, e.target.scrollHeight)}px`;
+                }}
+                spellCheck={false}
+                placeholder="Optionnel : Données passées via stdin…"
+                rows={1}
+                style={{ width: '100%', border: 'none', background: 'transparent', font: '13px/1.55 var(--bk-mono)', color: 'var(--ink)', resize: 'none', outline: 'none', overflow: 'hidden' }}
+              />
+            </div>
+          </details>
+        )}
+
+        <div className="field" style={{ display: 'flex', flexDirection: 'column', background: 'var(--card)', border: '1px solid var(--card-line)', borderRadius: 16, padding: '12px 14px' }}>
+          <h4 style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ink-mute)', margin: '0 0 8px' }}>
+            Sortie
+          </h4>
+          <div style={{ background: 'var(--paper-2)', borderRadius: 12, padding: 12, border: '1px solid var(--card-line)' }}>
+            {note && !output && !error && (
+              <div style={{ fontSize: 13, color: 'var(--ink-mute)' }}>{note}</div>
             )}
-            {output.stderr && (
-              <>
-                <div className="ip-sublabel">stderr</div>
-                <pre className="ip-stderr">{output.stderr}</pre>
-              </>
-            )}
-            {!output.stdout && !output.stderr && (
-              <div className="ip-empty">(aucune sortie)</div>
+            {error && <div style={{ color: 'var(--danger)', fontSize: 13, whiteSpace: 'pre-wrap', fontFamily: 'var(--bk-mono)' }}>{error}</div>}
+            
+            {language === 'html' && output ? (
+              <iframe
+                title="Aperçu HTML"
+                sandbox="allow-same-origin"
+                srcDoc={output.stdout}
+                style={{ width: '100%', height: '100%', minHeight: 180, border: 'none', background: '#fff', borderRadius: 8 }}
+              />
+            ) : output ? (
+              <div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 12, fontSize: 12, color: 'var(--ink-mute)' }}>
+                  <span>Code de sortie : <b style={{ color: 'var(--ink)' }}>{output.exitCode}</b></span>
+                  {output.timedOut && <span style={{ background: 'var(--q-hard-soft)', color: '#b04f10', padding: '2px 8px', borderRadius: 99, fontWeight: 600 }}>TIMEOUT</span>}
+                  {output.exitCode === 0 && !output.timedOut && <span style={{ background: 'var(--glacier-soft)', color: '#108068', padding: '2px 8px', borderRadius: 99, fontWeight: 600 }}>OK</span>}
+                  {output.exitCode !== 0 && !output.timedOut && <span style={{ background: 'var(--accent-soft)', color: 'var(--danger)', padding: '2px 8px', borderRadius: 99, fontWeight: 600 }}>ERREUR</span>}
+                </div>
+                
+                {output.stdout && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '.1em', color: 'var(--ink-mute)', marginBottom: 4 }}>STDOUT</div>
+                    <pre style={{ margin: 0, padding: 0, overflowX: 'auto', font: '13px/1.5 var(--bk-mono)', color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>{output.stdout}</pre>
+                  </div>
+                )}
+                
+                {output.stderr && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '.1em', color: 'var(--ink-mute)', marginBottom: 4 }}>STDERR</div>
+                    <pre style={{ margin: 0, padding: 0, overflowX: 'auto', font: '13px/1.5 var(--bk-mono)', color: 'var(--danger)', whiteSpace: 'pre-wrap' }}>{output.stderr}</pre>
+                  </div>
+                )}
+                
+                {!output.stdout && !output.stderr && (
+                  <div style={{ color: 'var(--ink-mute)', fontStyle: 'italic', fontSize: 13 }}>(aucune sortie)</div>
+                )}
+              </div>
+            ) : (
+              !note && <div style={{ color: 'var(--ink-mute)', fontSize: 13 }}>Lance le code pour voir la sortie.</div>
             )}
           </div>
-        ) : (
-          !note && <div className="ip-empty">Lance le code pour voir la sortie.</div>
-        )}
+        </div>
       </div>
     </aside>
   );

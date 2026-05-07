@@ -144,3 +144,32 @@ export const IconUpload = ({ size = 18, className }: P) => (
     <path d="M5 4h14" />
   </svg>
 );
+
+export const IconDeck = ({ size = 18, className }: P) => (
+  <svg {...base(size, className)}>
+    <rect x="3" y="6" width="14" height="14" rx="2.5" />
+    <path d="M7 3h12a2 2 0 0 1 2 2v12" />
+    <path d="M6.5 11.5h7M6.5 14.5h7" />
+  </svg>
+);
+
+export const IconTrash = ({ size = 18, className }: P) => (
+  <svg {...base(size, className)}>
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M6 6v14h12V6" />
+  </svg>
+);
+
+export const IconSearch = ({ size = 18, className }: P) => (
+  <svg {...base(size, className)}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
+export const IconMenu = ({ size = 18, className }: P) => (
+  <svg {...base(size, className)}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);

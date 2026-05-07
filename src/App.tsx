@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useStore, type ViewName } from './store/useStore';
+import { MobileApp } from './mobile/MobileApp';
+
+function useIsMobile(): boolean {
+  const [m, setM] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const h = (e: MediaQueryListEvent) => setM(e.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, []);
+  return m;
+}
 import { StudyView } from './views/StudyView';
 import { BrowseView } from './views/BrowseView';
 import { TodayView } from './views/TodayView';
@@ -15,7 +28,9 @@ import {
   IconSettings,
   IconSun,
   IconMoon,
+  IconDeck,
 } from './components/Icons';
+import { IceDecksView } from './views/IceDecksView';
 
 interface NavItem {
   key: ViewName;
@@ -26,6 +41,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { key: 'today', label: "Aujourd'hui", Icon: IconHome },
   { key: 'browse', label: 'Atelier', Icon: IconWorkshop },
+  { key: 'icedecks', label: 'IceDecks', Icon: IconDeck },
   { key: 'stats', label: 'Statistiques', Icon: IconStats },
   { key: 'settings', label: 'Réglages', Icon: IconSettings },
 ];
@@ -33,6 +49,7 @@ const NAV: NavItem[] = [
 export default function App() {
   const { view, setView, theme, setTheme } = useStore();
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     getSettings().then((s) => {
@@ -42,6 +59,8 @@ export default function App() {
       if (!s.onboardingComplete) setShowOnboarding(true);
     });
   }, [setTheme]);
+
+  if (isMobile) return <MobileApp />;
 
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
@@ -100,6 +119,7 @@ export default function App() {
         {view === 'today' && <TodayView />}
         {view === 'study' && <StudyView />}
         {view === 'browse' && <BrowseView />}
+        {view === 'icedecks' && <IceDecksView />}
         {view === 'stats' && <StatsView />}
         {view === 'settings' && <SettingsView />}
       </main>

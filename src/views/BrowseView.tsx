@@ -7,6 +7,7 @@ import { allCards, allTags, deleteCard, filterByExpr, upsertCard } from '../db/q
 import { newCard, type Card, type Interpreter } from '../db/schema';
 import { MasteryBadge } from '../components/MasteryBadge';
 import { detectFromTags, languageLabel } from '../components/interpreter';
+import { IconMenu, IconClose } from '../components/Icons';
 
 export function BrowseView() {
   const { tagExpr, selectedCardId, selectCard, refreshToken, bumpRefresh } = useStore();
@@ -15,6 +16,8 @@ export function BrowseView() {
   const [tags, setTags] = useState<string[]>([]);
   const [draft, setDraft] = useState<Card | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
 
   useEffect(() => {
     (async () => {
@@ -36,7 +39,7 @@ export function BrowseView() {
   }, [selected]);
 
   const handleNew = () => {
-    const c = newCard({ tags: [] });
+    const c = newCard({ tags: ["Bankiz"] });
     setDraft(c);
     selectCard(c.id);
     setAll((prev) => [c, ...prev]);
@@ -45,8 +48,12 @@ export function BrowseView() {
 
   const handleSave = async () => {
     if (!draft) return;
-    if (draft.tags.length === 0) {
-      alert('Au moins un tag est requis.');
+    const missing: string[] = [];
+    if (!draft.front.trim()) missing.push('le recto');
+    if (!draft.back.trim()) missing.push('le verso');
+    if (draft.tags.length === 0) missing.push('au moins un tag');
+    if (missing.length > 0) {
+      alert(`Champs requis : ${missing.join(', ')}.`);
       return;
     }
     await upsertCard(draft);
@@ -63,8 +70,17 @@ export function BrowseView() {
   };
 
   return (
-    <div className="browse">
-      <Sidebar cards={cards} allTags={tags} onNewCard={handleNew} />
+    <div className={`browse${menuOpen ? ' menu-open' : ''}`}>
+      <button
+        className="sidebar-toggle"
+        onClick={() => setMenuOpen((v) => !v)}
+        aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+        aria-expanded={menuOpen}
+      >
+        {menuOpen ? <IconClose size={18} /> : <IconMenu size={18} />}
+      </button>
+      {menuOpen && <div className="sidebar-backdrop" onClick={closeMenu} aria-hidden="true" />}
+      <Sidebar cards={cards} allTags={tags} onNewCard={handleNew} onCloseMenu={closeMenu} />
 
       <div className="editor-pane">
         {!draft ? (
@@ -82,7 +98,7 @@ export function BrowseView() {
               />
               <div style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
                 <MasteryBadge card={draft} />
-                <button className="primary" onClick={handleSave} disabled={!dirty || draft.tags.length === 0}>
+                <button className="primary" onClick={handleSave} disabled={!dirty}>
                   {dirty ? 'Enregistrer' : 'Enregistré'}
                 </button>
                 <button className="danger" onClick={handleDelete}>Supprimer</button>

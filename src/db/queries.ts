@@ -3,9 +3,8 @@ import type { TagExpr } from '../tags/parser';
 import { evaluate } from '../tags/evaluator';
 
 export async function upsertCard(card: Card): Promise<void> {
-  if (!card.tags || card.tags.length === 0) {
-    throw new Error('Une carte doit avoir au moins un tag.');
-  }
+  if (!card.tags || card.tags.length === 0)
+	card.tags = ['Bankiz'];
   card.updatedAt = Date.now();
   await db.cards.put(card);
 }

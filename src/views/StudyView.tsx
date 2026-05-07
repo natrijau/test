@@ -30,7 +30,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export function StudyView() {
-  const { tagExpr, tagExprText, refreshToken, bumpRefresh, setView, selectCard, studyMode: mode, setStudyMode: setMode } = useStore();
+  const { tagExpr, tagExprText, bumpRefresh, setView, selectCard, studyMode: mode, setStudyMode: setMode, studyDeckCardIds, studyDeckId, setStudyDeck } = useStore();
   const [queue, setQueue] = useState<Card[]>([]);
   const [phase, setPhase] = useState<Phase>('recall');
   const [current, setCurrent] = useState<Card | null>(null);
@@ -41,24 +41,36 @@ export function StudyView() {
   const [flippedToFront, setFlippedToFront] = useState(false);
 
   const loadQueue = useCallback(async () => {
-    const all = await filterByExpr(tagExpr);
+    const allFiltered = await filterByExpr(tagExpr);
+    const restrictSet = studyDeckCardIds ? new Set(studyDeckCardIds) : null;
+    const all = restrictSet
+      ? allFiltered.filter((c) => restrictSet.has(c.id))
+      : allFiltered;
     setTotalFiltered(all.length);
     let combined: Card[];
     if (mode === 'free') {
       combined = shuffle(all);
     } else {
       const settings = await getSettings();
-      const due = await getDueCards(tagExpr);
-      const fresh = await getNewCards(tagExpr, settings.newPerDay);
-      combined = [...due, ...fresh];
+      const now = Date.now();
+      if (restrictSet) {
+        const due = all.filter((c) => c.repetitions > 0 && c.dueDate <= now)
+          .sort((a, b) => a.dueDate - b.dueDate);
+        const fresh = all.filter((c) => c.repetitions === 0).slice(0, settings.newPerDay);
+        combined = [...due, ...fresh];
+      } else {
+        const due = await getDueCards(tagExpr);
+        const fresh = await getNewCards(tagExpr, settings.newPerDay);
+        combined = [...due, ...fresh];
+      }
     }
     setQueue(combined);
     setInitialQueueSize(combined.length);
     setCurrent(combined[0] ?? null);
     setPhase('recall');
-  }, [tagExpr, mode]);
+  }, [tagExpr, mode, studyDeckCardIds]);
 
-  useEffect(() => { loadQueue(); }, [loadQueue, refreshToken]);
+  useEffect(() => { loadQueue(); }, [loadQueue]);
 
   useEffect(() => {
     if (!current) return;
@@ -116,8 +128,15 @@ export function StudyView() {
     setView('browse');
   };
 
-  const switchToFree = () => setMode('free');
+  const switchToFree = () => {
+    setStudyDeck(null, null);
+    setMode('free');
+  };
   const switchToDue = () => setMode('due');
+  const exitDeck = () => {
+    setStudyDeck(null, null);
+    setView('today');
+  };
 
   const done = initialQueueSize - queue.length;
   const stats = useMemo(
@@ -134,7 +153,7 @@ export function StudyView() {
         onClick={switchToDue}
         title="Ne montre que les cartes dont l'échéance est atteinte"
       >
-        Révisions dues
+        Entrainement quotidien
       </button>
       <button
         className={mode === 'free' ? 'active' : ''}
@@ -159,14 +178,15 @@ export function StudyView() {
           {mode === 'due' ? (
             <>
               <PeaceSticker size={68} style={{ marginBottom: 12 }} />
-              <h2>Rien à réviser.</h2>
+              <h2>{studyDeckId ? 'Deck à jour.' : 'Rien à réviser.'}</h2>
               <p>
-                Aucune carte due pour l'instant{tagExprText ? ` avec le filtre ${tagExprText}` : ''}.
-                La prochaine échéance viendra en son temps.
+                {studyDeckId
+                  ? 'Aucune carte due dans ce deck pour l\'instant. Reviens plus tard ou entraîne-toi librement sur toutes tes cartes.'
+                  : `Aucune carte due pour l'instant${tagExprText ? ` avec le filtre ${tagExprText}` : ''}. La prochaine échéance viendra en son temps.`}
               </p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 16 }}>
                 <button className="primary" onClick={switchToFree}>S'entraîner librement</button>
-                <button onClick={() => setView('today')}>Retour à l'accueil</button>
+                <button onClick={exitDeck}>{studyDeckId ? 'Quitter le deck' : "Retour à l'accueil"}</button>
               </div>
             </>
           ) : (

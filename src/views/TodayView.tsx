@@ -163,7 +163,7 @@ export function TodayView() {
           {headline.kind === 'work' ? (
             <>
               <button className="primary" onClick={startStudy}>
-                <IconPlay size={14} /> Commencer la révision
+                <IconPlay size={14} /> Entrainement quotidien
               </button>
               <span className="muted" style={{ alignSelf: 'center', fontSize: 13 }}>
                 {dueToday.length} due{dueToday.length > 1 ? 's' : ''} · {newAvail.length} nouvelle

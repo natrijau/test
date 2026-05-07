@@ -1,0 +1,76 @@
+Ajoute un nouvel onglet "IceDecks" à l’application.
+
+Tu as déjà accès à :
+- tout le code du projet
+- le design system
+- les composants UI
+- les logiques de cartes, tags, navigation
+
+OBJECTIF :
+Créer un onglet "IceDecks" qui regroupe automatiquement les cartes par tags avec les decks recents(uniquement accueil) + permet de créer des decks personnalisés.
+---
+
+## 🧩 LOGIQUE MÉTIER
+
+1. Decks automatiques
+- Générés à partir des tags
+- 1 deck = 1 tag ( ou plusieurs tags en communs )
+- Chaque deck contient toutes les cartes associées à ce tag
+- Mise à jour automatique si nouvelles cartes/tag ajoutés
+
+3. Decks personnalisés
+- L’utilisateur peut créer un deck manuel ( en ajouter des carte et/ou tags)
+- Peut ajouter/supprimer des cartes
+- Peut avoir un nom + éventuellement une couleur/icône
+
+
+
+## 💻 DESKTOP / MOBILE  — STRUCTURE
+
+* style mobil inspiré de la version mobil des autres onglets actuel
+
+1. Main content
+
+A. Recent (tout les types de deck mais classé par decks prioritere a reviser)
+- Grid responsive
+- Cartes de deck :
+  - Nom (tag)
+  - Nombre de cartes
+  - Progression (si logique déjà existante)
+- Hover interactions légères
+
+B. Decks (automatiques et personnalisés)
+- Grid responsive
+- Cartes de deck :
+  - Nom (tag)
+  - Nombre de cartes
+  - Progression (si logique déjà existante)
+- Hover interactions légères
+- éditer (si deck auto on fait un fork du deck)
+
+1. Détail d’un deck ou editeur de deck (modal)
+- Bouton "s'entrainer"
+- Liste des cartes
+- ajouter/supprimer (par cartes si fork ou deck personnalisé)
+
+---
+
+## 🎮 GAMIFICATION (léger, cohérent avec visuel existant)
+
+- Badges ou couleurs par deck
+- Indicateur de progression (ex: % maîtrisé)
+- Hover effects doux
+- Micro-interactions (scale, shadow)
+
+---
+
+## ⚙️ CONTRAINTES
+
+- UI mobile + desktop cohérente avec l’existant
+- Ameliore de design system de la partie deck, carte ...
+- Respect strict des spacing / couleurs / radius
+- Ne pas casser les performances
+- Recherche de decks
+- Trier decks par taille ou activité
+---
+

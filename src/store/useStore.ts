@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Card } from '../db/schema';
 import type { TagExpr } from '../tags/parser';
 
-export type ViewName = 'today' | 'study' | 'browse' | 'stats' | 'settings';
+export type ViewName = 'today' | 'study' | 'browse' | 'icedecks' | 'stats' | 'settings';
 export type StudyMode = 'due' | 'free';
 
 interface StoreState {
@@ -27,6 +27,13 @@ interface StoreState {
 
   cards: Card[];
   setCards: (cards: Card[]) => void;
+
+  studyDeckCardIds: string[] | null;
+  studyDeckId: string | null;
+  setStudyDeck: (deckId: string | null, cardIds: string[] | null) => void;
+
+  mobileReviewTrigger: number;
+  triggerMobileReview: () => void;
 }
 
 export const useStore = create<StoreState>((set) => ({
@@ -54,4 +61,11 @@ export const useStore = create<StoreState>((set) => ({
 
   cards: [],
   setCards: (cards) => set({ cards }),
+
+  studyDeckCardIds: null,
+  studyDeckId: null,
+  setStudyDeck: (deckId, cardIds) => set({ studyDeckId: deckId, studyDeckCardIds: cardIds }),
+
+  mobileReviewTrigger: 0,
+  triggerMobileReview: () => set((s) => ({ mobileReviewTrigger: s.mobileReviewTrigger + 1 })),
 }));

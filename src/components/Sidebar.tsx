@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore';
 import { TagFilterBar } from './TagFilterBar';
 import { IconPlus, IconDownload, IconUpload } from './Icons';
 import { FlowerSticker } from './Decorations';
-import { allCards, upsertCard } from '../db/queries';
+import { upsertCard } from '../db/queries';
 import { cardsToMarkdown, downloadMarkdown } from '../markdown/export';
 import { parseMarkdown } from '../markdown/import';
 
@@ -12,6 +12,7 @@ interface Props {
   cards: Card[];
   allTags: string[];
   onNewCard: () => void;
+  onCloseMenu?: () => void;
 }
 
 function cardTitle(c: Card): string {
@@ -52,8 +53,10 @@ cos(x)
 
 ## Card …`;
 
-export function Sidebar({ cards, allTags, onNewCard }: Props) {
+export function Sidebar({ cards, allTags, onNewCard, onCloseMenu }: Props) {
   const { selectedCardId, selectCard, tagExprText, setTagExpr, bumpRefresh } = useStore();
+  const pickCard = (id: string) => { selectCard(id); onCloseMenu?.(); };
+  const newCardAndClose = () => { onNewCard(); onCloseMenu?.(); };
   const [importOpen, setImportOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
@@ -61,7 +64,12 @@ export function Sidebar({ cards, allTags, onNewCard }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = cards;
-  const hasSelection = !!selectedCardId;
+
+  const exportOne = async (card: Card) => {
+    const md = await cardsToMarkdown([card], 'Export carte');
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadMarkdown(`bankiz-carte-${stamp}.md`, md);
+  };
 
   const tagCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -83,16 +91,6 @@ export function Sidebar({ cards, allTags, onNewCard }: Props) {
       const next = `${text} AND ${token}`;
       setTagExpr(next, null);
     }
-  };
-
-  const exportSelected = async () => {
-    if (!selectedCardId) return;
-    const all = await allCards();
-    const card = all.find((c) => c.id === selectedCardId);
-    if (!card) return;
-    const md = await cardsToMarkdown([card], 'Export carte');
-    const stamp = new Date().toISOString().slice(0, 10);
-    downloadMarkdown(`bankiz-carte-${stamp}.md`, md);
   };
 
   const exportResults = async () => {
@@ -146,7 +144,7 @@ export function Sidebar({ cards, allTags, onNewCard }: Props) {
       <FlowerSticker className="sidebar-flower" size={48} />
       <div className="sidebar-scroll">
         <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-          <button className="primary" onClick={onNewCard} style={{ flex: 1, justifyContent: 'center' }}>
+          <button className="primary" onClick={newCardAndClose} style={{ flex: 1, justifyContent: 'center' }}>
             <IconPlus size={14} /> Nouvelle carte
           </button>
         </div>
@@ -170,14 +168,24 @@ export function Sidebar({ cards, allTags, onNewCard }: Props) {
             <div
               key={c.id}
               className={`card-item ${selectedCardId === c.id ? 'selected' : ''}`}
-              onClick={() => selectCard(c.id)}
+              onClick={() => pickCard(c.id)}
               title={maturityLabel(c)}
             >
-              <div className="title">
-                <span className={`maturity ${maturityClass(c)}`} aria-hidden="true" />
-                {cardTitle(c)}
+              <div className="card-item-body">
+                <div className="title">
+                  <span className={`maturity ${maturityClass(c)}`} aria-hidden="true" />
+                  {cardTitle(c)}
+                </div>
+                <div className="tags">{c.tags.map((t) => `#${t}`).join(' ')}</div>
               </div>
-              <div className="tags">{c.tags.map((t) => `#${t}`).join(' ')}</div>
+              <button
+                className="card-export"
+                onClick={(e) => { e.stopPropagation(); exportOne(c); }}
+                title="Exporter cette carte en Markdown"
+                aria-label="Exporter la carte"
+              >
+                <IconDownload size={13} />
+              </button>
             </div>
           ))}
         </div>
@@ -185,18 +193,11 @@ export function Sidebar({ cards, allTags, onNewCard }: Props) {
 
       <div className="sidebar-export">
         <button
-          onClick={exportSelected}
-          disabled={!hasSelection}
-          title={hasSelection ? 'Exporter la carte sélectionnée en Markdown' : 'Sélectionne une carte pour l\'exporter'}
-        >
-          <IconDownload size={14} /> Carte
-        </button>
-        <button
           onClick={exportResults}
           disabled={filtered.length === 0}
           title={tagExprText ? 'Exporter les résultats de la recherche' : 'Exporter toutes les cartes'}
         >
-          <IconDownload size={14} /> {tagExprText ? `Résultats (${filtered.length})` : `Tout (${filtered.length})`}
+          <IconDownload size={14} /> {tagExprText ? `Exporter résultats (${filtered.length})` : `Exporter tout (${filtered.length})`}
         </button>
       </div>
 
