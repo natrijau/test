@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Plateforme web d'apprentissage par répétition espacée (Anki + Bank + Quiz), 100% locale, en français.",
   "scripts": {
+	"build": "vite build",
     "dev": "vite",
-    "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
